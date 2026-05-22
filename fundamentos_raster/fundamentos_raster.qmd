@@ -1,0 +1,57 @@
+---
+title: "Analítica espacial: Arreglos y tablas"
+author: "Anamaria Rodríguez Ramirez"
+date: Mayo, 2026
+execute:
+  encoding: UTF-8
+format:
+  html:
+    html-math-method: mathjax
+    charset: utf-8
+    toc: true
+    number-sections: true
+    theme: cosmo
+  pdf:
+    toc: true
+    toc-title: "Contenido"
+    number-sections: true
+    documentclass: scrreprt
+    geometry:
+      - top=25mm
+      - left=25mm
+      - right=25mm
+      - bottom=25mm
+# Archivo BibTeX con todas las referencias
+---
+
+Los siguientes ejercicios se basan en el libro de Rodriguez-Avellaneda (2026), del capítulo de Fundamentos Raster.
+
+# Análisis de Metadatos y Gestión de Memoria
+
+- Se le ha entregado un Modelo Digital de Elevación de alta resolución (0.5m) que cubre toda la extensión del departamento de Antioquia, con un tamaño físico en disco de 14 GB. Usted dispone de una estación de trabajo con 8 GB de memoria RAM. Explique técnicamente por qué la ejecución de los comandos de apertura como `rasterio.open()`(Python), `rast()` (R) o `Raster()` (Julia) no genera un error de Out of Memory (OOM). Especifique qué información se transfiere realmente a la memoria volátil durante la ejecución de esa primera instrucción. 
+
+La ejecución de estos comandos de las librerías en cada uno de los programas, permite que no se genere un error de Out of Memory (OOM), gracias al Lazy loading, una técnica de optimización de Software, que permite que no se realice una lectura y transferencia completa de la matriz de pixeles hacia la memoria RAM, sino que permite extraer la información del encabezado del archivo, los metadatos espaciales correspondientes a:
+Sistema de Referencia de coordenadas (CRS)
+Resolución espacial (0.5m)
+Dimensiones (número de filas y columnas)
+Extensión espacial o Bounding box (límites geográficos de Antioquia)
+Conteo de bandas y tipo de datos numéricos (ej. `int64`, `float64`)
+Esto, permite que el consumo de memoria sea mínimo e idependiente del tamaño del archivo, evitando el colapso de cargar un archivo de 14GB, para un equipo que maneje solo 8GB de RAM, permitiendo una exploración general de la matriz de píxeles y qué información contiene. 
+
+# Sistemas de Referencia en Datos Legados
+
+- Al inspeccionar los metadatos de un mosaico de imágenes históricas provisto por el IGAC, identifica mediante la cadena Proj4 que el CRS nativo del archivo corresponde a un sistema obsoleto basado en el Datum Bogotá 1941 (+ellps=intl). Describa la implicación metodológica de este hallazgo. ¿Qué procedimiento obligatorio debe aplicarse a esta matriz antes de ejecutar una operación de intersección espacial contra la base catastral actual de Bogotá, proyectada en MAGNA-SIRGAS Origen Nacional (EPSG:9377)
+
+Implica que se encuentra en un CRS obsoleto, por lo que, si se intenta hacer un empalme entre la información del catastro actual y el ráster histórico del sistema viejo, se generará un desplazamiento o desfase geográfico de la ubicación real de los datos, donde la información real no quedará bien representada
+
+Además, no es posible realizar cálculos matemáticos al tener sistemas de coordenadas diferentes, obteniendo resultados erróneos antes de hacer una reproyección al raster.
+
+Por ende, se debe hacer una **Reproyección espacial**(transformación de datum) del sistema Datum Bogotá 1941, al estándar de Colombia: MAGNA-SIRGAS Origen Nacional (EPSG:9377). Para ello, se aplica: 
+
+- Algoritmo de transformación para corregir el cambio de elipsoide y origen.
+
+- Ejecutar un proceso de remuestreo de pixeles, para recalcular la posición y los valores de la nueva matriz ráster, adaptada al sistema de coordenadas actualizado, garantizando la alineación con la base catastral. 
+
+# Referencias
+
+Rodríguez-Avellaneda, A. H. (2026). Programación en SIG: R, Python y Julia [Material de curso]. Maestría en Geomática, Universidad Nacional de Colombia. Recuperado de https://github.com/alexyshr/ProgramacionSIG2026

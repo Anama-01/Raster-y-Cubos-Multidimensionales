@@ -1,0 +1,351 @@
+---
+title: "Operaciones Raster"
+author: "Anamaria Rodríguez Ramirez"
+date: Mayo, 2026
+execute:
+  encoding: UTF-8
+format:
+  html:
+    html-math-method: mathjax
+    charset: utf-8
+    toc: true
+    number-sections: true
+    theme: cosmo
+  pdf:
+    toc: true
+    toc-title: "Contenido"
+    number-sections: true
+    documentclass: scrreprt
+    geometry:
+      - top=25mm
+      - left=25mm
+      - right=25mm
+      - bottom=25mm
+# Archivo BibTeX con todas las referencias
+---
+
+El siguiente ejercicio se basa en el libro de Rodriguez-Avellaneda (2026), del capítulo de Operaciones Raster, del cuál parte del código desarrollado en el libro, es extraido para la resolución del ejercicio.
+
+# Ejercicio único: Caracterización del piso térmico nival en el Parque Nacional Natural Los Nevados
+
+- Usted debe construir un flujo de trabajo computacional en Python o R que cumpla con los siguientes requerimientos técnicos, utilizando los servicios de Google Earth Engine para la adquisición de datos en el área del Volcán Nevado del Ruiz (Cráter Arenas):
+
+**1. Adquisición y Estandarización:**
+
+Conéctese a GEE y descargue el Modelo Digital de Elevación (MDE) de la misión SRTM (USGS/SRTMGL1_003) para un área de 15x15 km centrada en las coordenadas -75.319, 4.892.
+
+Reproyecte el ráster descargado (WGS84) al sistema oficial de Colombia MAGNA-SIRGAS Origen Nacional (EPSG:9377).
+
+
+```{python}
+#| eval: false
+
+import ee
+import os
+
+#------------------------
+# 1. AUTENTICACIÓN Y CONFIGURACIÓN DE GOOGLE EARTH ENGINE
+#------------------------
+
+ee.Authenticate()
+
+ee.Initialize(project="parque-nevados")
+
+#print("Google Earth Engine se ha inicializado con éxito!")
+srtm = ee.Image("USGS/SRTMGL1_003")
+
+## Se define el punto base, es decir, las coordenadas del Nevado
+
+nevado_coordenadas = ee.Geometry.Point(-75.319, 4.892)
+
+## Se define el área de interés (15x15 km alrededor del punto base)
+roi_nevado= nevado_coordenadas.buffer(7500).bounds()
+
+#-----------
+# Configuración Rutas
+#---------------
+
+directorio_salida = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado"
+os.makedirs(directorio_salida, exist_ok=True)
+
+ruta_zip = os.path.join(directorio_salida, "mde_nevado_temp.zip")
+
+
+
+# -------------------------------
+# PETICIÓN NATIVA A EARTH ENGINE (SIN DEPENDENCIAS EXTRA)
+# -------------------------------
+print("Solicitando el enlace de descarga a los servidores de Google...")
+
+# getDownloadURL() es el método nativo de la API de EE.
+# Empaqueta nuestro recorte a 30m en un archivo comprimido.
+url_descarga = srtm.getDownloadURL({
+    'name': 'mde_nevado_srtm', # Nombre interno del archivo .tif
+    'scale': 30,               # Resolución espacial original (30m)
+    'crs': 'EPSG:4326',      # Coordenadas geográficas MAGNA-SIRGAS, se hace la conversión automática al sistema de coordenadas
+    'region': roi_nevado       # Filtro espacial obligatorio
+})
+
+print(f"Enlace generado. Iniciando descarga...")
+
+#-------------------------------
+ #  DESCARGA Y EXTRACCIÓN DEL ARCHIVO
+#-------------------------------
+
+import urllib.request
+import zipfile
+
+urllib.request.urlretrieve(url_descarga, ruta_zip)
+
+with zipfile.ZipFile(ruta_zip, 'r') as zip_ref:
+    # Obtenemos el nombre del archivo que Google metió en el ZIP
+    # Probablemente: "mde_bogota_srtm.elevation.tif"
+    nombre_original_ee = zip_ref.namelist()[0]
+    
+    # Extraemos el contenido
+    zip_ref.extractall(directorio_salida)
+
+
+# Definimos las rutas para el renombrado
+ruta_antigua = os.path.join(directorio_salida, nombre_original_ee)
+ruta_nueva = os.path.join(directorio_salida, "mde_nevado_srtm_elevation.tif")
+
+if os.path.exists(ruta_antigua):
+    os.rename(ruta_antigua, ruta_nueva)
+
+# Limpieza del disco: borramos el ZIP porque ya tenemos el .tif
+os.remove(ruta_zip)
+
+print(f"\nPROCESO COMPLETADO CON ÉXITO")
+print(f"El MDE del Parque de Los Nevados ha sido renombrado a: {ruta_nueva}")
+```
+
+
+```{python}
+# Reproyección del ráster al sistema de coordenadas oficial de Colombia (EPSG:9377)
+
+import rasterio
+
+import rasterio
+from rasterio.warp import calculate_default_transform, reproject, Resampling
+
+# 1. Definir rutas y el nuevo sistema de coordenadas
+ruta_origen = '/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/mde_nevado_srtm_elevation.tif'  # Reemplaza con el nombre exacto de tu archivo descargado
+ruta_destino = '/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/mde_nevado_9377.tif'     # Nombre del nuevo archivo reproyectado
+dst_crs = 'EPSG:9377'                    # MAGNA-SIRGAS Origen Nacional
+
+print("Iniciando reproyección...")
+
+# 2. Abrir el archivo original
+with rasterio.open(ruta_origen) as src:
+    # Calcular las dimensiones y la transformación matemática para el nuevo CRS
+    transform, width, height = calculate_default_transform(
+        src.crs, dst_crs, src.width, src.height, *src.bounds)
+    
+    # Copiar los metadatos originales y actualizarlos con la nueva información
+    kwargs = src.meta.copy()
+    kwargs.update({
+        'crs': dst_crs,
+        'transform': transform,
+        'width': width,
+        'height': height
+    })
+
+    # 3. Crear y escribir el nuevo archivo reproyectado
+    with rasterio.open(ruta_destino, 'w', **kwargs) as dst:
+        for i in range(1, src.count + 1):
+            reproject(
+                source=rasterio.band(src, i),
+                destination=rasterio.band(dst, i),
+                src_transform=src.transform,
+                src_crs=src.crs,
+                dst_transform=transform,
+                dst_crs=dst_crs,
+                # Usamos interpolación Bilineal porque es un Modelo de Elevación (datos continuos)
+                resampling=Resampling.bilinear 
+            )
+
+print(f"¡Reproyección completada con éxito! Archivo guardado como: {ruta_destino}")
+```
+
+
+**2. Geoprocesamiento Local:**
+
+**Recorte:** Realice un recorte (Clip) que aísle exclusivamente el edificio volcánico utilizando un Bounding Box definido por usted.
+Topografía: Genere un modelo de sombreado (Hillshade) con un azimut de 315° y una altitud solar de 45° a partir del MDE reproyectado.
+
+```{python}
+#-----------------------------------------
+## Recorte del ráster del Crater Arenas.
+#-----------------------------------------
+
+import rioxarray
+from pyproj import Transformer
+
+# 1. Definir coordenadas en Grados Decimales (WGS84 / EPSG:4326)
+lat_decimal = 4.8925
+lon_decimal = -75.323611
+
+# 2. Configurar el transformador de coordenadas (De 4326 a 9377)
+# always_xy=True asegura que el orden de entrada sea (Longitud, Latitud)
+transformador = Transformer.from_crs("EPSG:4326", "EPSG:9377", always_xy=True)
+
+# 3. Ejecutar la transformación
+centro_x, centro_y = transformador.transform(lon_decimal, lat_decimal)
+
+print("--- COORDENADAS DEL CRÁTER ---")
+print(f"EPSG:9377 -> Este (X): {centro_x:.2f} m, Norte (Y): {centro_y:.2f} m")
+print("------------------------------\n")
+
+# 4. Cargar el raster original
+ruta_entrada = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/mde_nevado_9377.tif"
+raster_original = rioxarray.open_rasterio(ruta_entrada)
+
+# 5. Definir el tamaño del Bounding Box (ej. 10,000 metros = 10km hacia cada lado)
+buffer_m = 10000 
+min_x = centro_x - buffer_m
+max_x = centro_x + buffer_m
+min_y = centro_y - buffer_m
+max_y = centro_y + buffer_m
+
+print(f"Recortando caja espacial: X({min_x:.1f} a {max_x:.1f}), Y({min_y:.1f} a {max_y:.1f})...")
+
+# 6. Ejecutar el recorte
+raster_recorte = raster_original.rio.clip_box(minx=min_x, miny=min_y, maxx=max_x, maxy=max_y)
+
+# 7. Guardar el nuevo archivo
+ruta_salida = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_recorte_final.tif"
+raster_recorte.rio.to_raster(ruta_salida)
+
+print(f"\n¡Proceso exitoso! Raster guardado en: {ruta_salida}")
+```
+
+```{python}
+from osgeo import gdal
+import rasterio
+from rasterio.plot import show
+import matplotlib.pyplot as plt
+
+# --------------------------------------------------
+# 1. CONFIGURACIÓN DE RUTAS (DATOS DEL NEVADO DEL RUIZ)
+# --------------------------------------------------
+# Usamos el recorte de 10km que generamos en el paso anterior
+ruta_mde_9377 = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_recorte_final.tif"
+
+# Rutas para los nuevos archivos de salida
+ruta_pendiente = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_slope.tif"
+ruta_orientacion = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_aspect.tif"
+ruta_sombreado = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_hillshade.tif"
+
+# -------------------------------------------------------------------------
+# 2. CÁLCULO DE PRODUCTOS TOPOGRÁFICOS (PENDIENTE, ORIENTACIÓN Y SOMBREADO)
+# -------------------------------------------------------------------------
+print("Calculando Pendiente (Slope)...")
+ds_slope = gdal.DEMProcessing(ruta_pendiente, ruta_mde_9377, "slope")
+ds_slope = None # Liberar memoria
+
+print("Calculando Orientación (Aspect)...")
+ds_aspect = gdal.DEMProcessing(ruta_orientacion, ruta_mde_9377, "aspect")
+ds_aspect = None # Liberar memoria
+
+print("Generando Modelo de Sombreado (Hillshade) a 315° y 45°...")
+ds_hill = gdal.DEMProcessing(ruta_sombreado, ruta_mde_9377, "hillshade", azimuth=315, altitude=45)
+ds_hill = None # Liberar memoria
+
+# -------------------------------------------------------------------------
+# 3. RENDERIZADO VISUAL CARTOGRÁFICO
+# -------------------------------------------------------------------------
+print("Renderizando mapa visual...")
+with rasterio.open(ruta_mde_9377) as mde_src, rasterio.open(ruta_sombreado) as hill_src:
+    fig, ax = plt.subplots(figsize=(10, 10))
+
+    # 1. Capa base: Modelo de sombras en escala de grises.
+    show(hill_src, ax=ax, cmap='Greys_r')
+
+    # 2. Capa superior: Elevación (MDE) con paleta 'terrain' y transparencia del 40%.
+    show(mde_src, ax=ax, cmap='terrain', alpha=0.4)
+
+    # Configuración de estética del mapa
+    ax.set_title("Relieve sombreado y elevación - Volcán Nevado del Ruiz (Python/GDAL)", fontsize=14, pad=15)
+    ax.set_axis_off() 
+    
+    plt.show()
+
+print("¡Proceso completado con éxito!")
+```
+
+**3. Visualización:**
+
+Despliegue el mapa resultante aplicando una rampa de color adecuada (ej. terrain para el MDE o Greys para el sombreado).
+
+```{python}
+import rasterio
+from rasterio.plot import show # Para convenciones de trazado rápidas
+import matplotlib.pyplot as plt
+
+# --- 1. Rutas de Datos (idénticas a los pasos anteriores) ---
+ruta_mde = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_recorte_final.tif"
+ruta_hillshade = "/home/rstudio/work/ejercicios/raster/operaciones_raster/imagenes_nevado/nevado_ruiz_hillshade.tif"
+
+# --- 2. Visualización Unificada (MDE 'terrain' + Sombreado) ---
+
+# Usamos el gestor de contexto 'with' para abrir ambos archivos de forma segura
+with rasterio.open(ruta_mde) as dem_src, rasterio.open(ruta_hillshade) as hs_src:
+
+    # Creamos la figura y los ejes de matplotlib
+    fig, ax = plt.subplots(figsize=(12, 10))
+
+    # CAPA 1 (Fondo): El Sombreado (Hillshade)
+    # Lo mostramos en escala de grises invertida ('Greys_r') para las sombras.
+    # La opacidad alpha=1.0 asegura que sea la base sólida.
+    hillshade_plot = show(hs_src, ax=ax, cmap='Greys_r', alpha=1.0)
+    # Greys_r hace que los valores bajos (sombras) sean oscuros y los altos claros.
+
+    # CAPA 2 (Superpuesta): El MDE con Rampa 'terrain' y Transparencia
+    # Aquí aplicamos lo que pediste: 'terrain' para la elevación.
+    # Usamos alpha=0.6 (60% de opacidad) para que el sombreado base 'se filtre'.
+    # Nota: Leemos la primera banda .read(1) para usar ax.imshow y obtener la barra de color.
+    dem_plot_img = ax.imshow(dem_src.read(1), cmap='terrain', alpha=0.6, extent=rasterio.plot.plotting_extent(dem_src))
+
+    # --- 3. Elementos Cartográficos Estéticos ---
+
+    # Título principal
+    ax.set_title("Visualización Topográfica Unificada: Nevado del Ruiz\nMDE ('terrain') sobre Modelo de Sombreado", fontsize=16, pad=20)
+
+    # Configuración de los ejes (Coordenadas MAGNA-SIRGAS m)
+    ax.set_xlabel("Este (X) [m]", fontsize=12)
+    ax.set_ylabel("Norte (Y) [m]", fontsize=12)
+    ax.ticklabel_format(style='plain', axis='both') # Evitar notación científica
+
+    # Añadir la Barra de Color (Colorbar) para la Elevación
+    cbar = fig.colorbar(dem_plot_img, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label('Elevación (m.s.n.m.)', fontsize=12)
+
+    # Ajustar el diseño para que no se corten los elementos
+    plt.tight_layout()
+    
+    # Mostrar el mapa final
+    plt.show()
+
+print("¡Mapa desplegado con éxito!")
+```
+
+## Preguntas Evaluativas
+
+- **Sobre el control de CRS:** ¿Por qué es un error metodológico crítico intentar realizar álgebra de mapas combinando una banda verde proyectada en WGS84 Geográfico y una banda NIR en MAGNA-SIRGAS Plano, aunque visualmente parezcan abarcar la misma región colombiana?
+
+Es un error metodológico porque las ubicaciones no representarían el mismo lugar determinado. Al tener sistemas de referencia distintos, las coordenadas de cada píxel no coincidirían; además, cada CRS maneja unidades de medida incompatibles: mientras que WGS84 Geográfico utiliza grados decimales (sistema angular), MAGNA-SIRGAS Plano utiliza metros (distancias lineales). Esto genera una incompatibilidad matricial al intentar operar ambos mapas. Como consecuencia, el álgebra de mapas fallaría por un error de alineación (broadcasting error) o calcularía valores erróneos al cruzar información de celdas que representan ubicaciones geográficas distantes. Por ello, es fundamental verificar el CRS y reproyectar los rásteres a un sistema común antes de calcular índices espectrales, garantizando un análisis espacial preciso y confiable.
+
+- **Sobre la eficiencia de ejecución:** Explique técnicamente por qué el cálculo de índices espectrales usando matrices puras (álgebra vectorizada) finaliza en milisegundos, frente al riesgo de implementar algoritmos manuales que usen ciclos for que iteren fila por fila y columna por columna sobre toda la escena del Nevado del Ruiz.
+
+
+
+El cálculo de índices espectrales utilizando matrices puras (álgebra vectorizada) es extremadamente eficiente porque aprovecha las optimizaciones internas de bajo nivel de las bibliotecas de procesamiento de datos, como `NumPy` en Python o `terra` en R. Estas herramientas ejecutan operaciones en bloque a través de código compilado en C/C++ y arquitecturas de hardware optimizadas (como instrucciones SIMD (Single Instruction, Multiple Data)), procesando millones de píxeles en paralelo. En contraste, implementar algoritmos manuales con ciclos for secuenciales (fila por fila y columna por columna) introduce una sobrecarga. Al ser lenguajes interpretados, el software debe evaluar el tipo de dato y gestionar la memoria para cada píxel individualmente. Esto, eleva el tiempo de ejecución de milisegundos a minutos.
+
+- **Sobre librerías y memoria (Lazy Evaluation):** En el contexto de Python (rioxarray) y R (terra), describa el concepto técnico que permite extraer matemáticamente recortes espaciales a partir de archivos ráster masivos sin cargar la totalidad del archivo en la memoria RAM (Gestión de punteros y buffers).
+
+El concepto técnico que permite esto es la **Lazy Evaluation** (Evaluación Perezosa)), combinada con la Lectura por Ventanas (Windowed Reading) administrada por la librería subyacente GDAL. Bajo este enfoque, al abrir un ráster masivo, no se carga la matriz de píxeles en la memoria RAM; en su lugar, solo se leen los metadatos esenciales del archivo (dimensiones, CRS y transformadas afines). Cuando librerías como `rioxarray` o `terra` ejecutan un recorte espacial (clip_box), el software calcula matemáticamente los índices de filas y columnas que corresponden al Bounding Box y genera punteros de memoria. De esta forma, el sistema solo aloja en la RAM los datos del área de interés, optimizando el uso de hardware y permitiendo procesar archivos que superan la capacidad física de la memoria del computador.
+
+# Referencias
+
+Rodríguez-Avellaneda, A. H. (2026). Programación en SIG: R, Python y Julia [Material de curso]. Maestría en Geomática, Universidad Nacional de Colombia. Recuperado de https://github.com/alexyshr/ProgramacionSIG2026
