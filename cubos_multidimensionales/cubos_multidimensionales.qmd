@@ -1,0 +1,395 @@
+---
+title: "Cubos Multidimensionales: Adquisición y Análisis de Datos Climáticos"
+author: "Anamaria Rodríguez Ramírez"
+date: Mayo, 2026
+execute:
+  encoding: UTF-8
+format:
+  html:
+    html-math-method: mathjax
+    charset: utf-8
+    toc: true
+    number-sections: true
+    theme: cosmo
+  pdf:
+    toc: true
+    toc-title: "Contenido"
+    number-sections: true
+    documentclass: scrreprt
+    geometry:
+      - top=25mm
+      - left=25mm
+      - right=25mm
+      - bottom=25mm
+# Archivo BibTeX con todas las referencias
+---
+
+Los siguientes ejercicios se desarrollan en base a lo propuesto en el capítulo *_Cubos Multidimensionales_* del libro de texto del curso Programación en SIG: R, Python y Julia, creado por el docente Rodriguez-Avellaneda, 2026. El objetivo es que puedas practicar la adquisición de datos climáticos desde repositorios globales, la manipulación de archivos NetCDF y la extracción de información relevante.
+
+
+# Ejercicio 1: Adquisición de datos climáticos (Copernicus CDS)
+
+**Contexto:** Los repositorios climáticos globales contienen petabytes de información. Para su proyecto final (o para este ejercicio), necesitarán descargar un subconjunto de datos de reanálisis ERA5 correspondiente a una región y periodo de su interés.
+
+_**Instrucciones:**_
+
+**Registro:** Diríjanse al portal de Copernicus Climate Data Store (CDS) y regístrense para obtener una cuenta gratuita.
+Exploración: Naveguen hacia uno de los siguientes conjuntos de datos:
+
+- ERA5 hourly data on single levels from 1940 to present.
+- ERA5-Land hourly data from 1950 to present.
+- Otro dataset de Copernicus que sea de interés para su proyecto final.
+
+**Selección mediante Interfaz Gráfica:** Utilicen el formulario web para seleccionar:
+- Una variable continua (ej. 2m temperature o Total precipitation).
+- Un año, un mes y todos los días/horas de ese mes.
+
+**Importante**: En la sección “Geographical area”, seleccionen “Sub-region extraction” e introduzcan las coordenadas de un bounding box de su elección (ej. el departamento o cuenca de su proyecto de investigación). Si descargan el mundo entero, el archivo será demasiado pesado.
+Formato: NetCDF.
+
+**Automatización (Requisito):** En lugar de hacer clic en “Submit Form”, hagan clic en el botón “Show API request”. Esto generará un bloque de código en Python. Utilizando la librería cdsapi, integren este código en un script (.py) para realizar la descarga automáticamente desde su entorno de programación. Deben instalar la librería cdsapi.
+
+**Descarga:** Obtengan el archivo .nc (asegúrense de que no supere los 500 MB para no saturar sus equipos locales) y guárdenlo en su carpeta ./data_heavy/.
+
+
+```{python}
+# Instala la librería necesaria
+!pip install cdsapi
+```
+
+Se hace la descarga del archivo .nc utilizando el código generado por la API de Copernicus, como se muestra en el siguiente bloque de código, del archivo [descargas_climaticas.py](descargas_climaticas.py):
+
+Para el ingreso a la plataforma, se hace uso de URL y de la llave dada por la página de Copernicus, que se almacenan en un archivo .env para mantener la seguridad de las credenciales. El bloque de código a continuación muestra cómo cargar estas variables y realizar la descarga:
+
+```{python}
+#| eval: false
+#| include: false
+
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# 1. Definimos la ruta absoluta que me diste
+base_path = Path("/home/rstudio/work/ejercicios/raster/cubos_multidimensionales")
+env_path = base_path / ".env"
+
+print(f"Buscando archivo en: {env_path}")
+
+# 2. Verificamos si el archivo existe antes de intentar cargar
+if env_path.exists():
+    print("✅ Archivo .env encontrado físicamente.")
+    # Forzamos la carga desde la ruta absoluta
+    load_dotenv(dotenv_path=env_path)
+    
+    URL = os.getenv("CDS_URL")
+    KEY = os.getenv("CDS_KEY")
+    
+    if URL and KEY:
+        print("✅ Variables cargadas correctamente.")
+        # Aquí ya puedes iniciar tu cliente cdsapi
+    else:
+        print("❌ El archivo existe pero está vacío o las variables tienen nombres distintos.")
+        with open(env_path, 'r') as f:
+            print(f"Contenido del archivo:\n{f.read()}")
+else:
+    print(f"❌ Error: El archivo .env NO existe en {base_path}")
+    print(f"Archivos presentes en esa carpeta: {os.listdir(base_path)}")
+
+#Configurar el cliente de CDS
+client = cdsapi.Client(url=URL, key=KEY)
+
+# 3. VERIFICACIÓN (Opcional, solo para debuguear)
+if not URL or not KEY:
+    raise ValueError("¡Error! No se encontraron las variables en el archivo .env")
+
+dataset = "reanalysis-era5-single-levels"
+request = {
+    "product_type": ["reanalysis"],
+    "variable": [
+        "2m_temperature",
+        "total_precipitation",
+        "mean_total_precipitation_rate"
+    ],
+    "year": ["2024", "2025"],
+    "month": [
+        "01", "02", "03",
+        "04", "05", "06",
+        "07", "08", "09",
+        "10", "11", "12"
+    ],
+    "day": [
+        "01", "02", "03",
+        "04"
+    ],
+    "time": ["04:00", "12:00", "20:00"],
+    "data_format": "netcdf",
+    "download_format": "unarchived",
+    "area": [7.27, -73.9, 5.7, -72.9]
+}
+
+client = cdsapi.Client(url=URL, key=KEY)
+client.retrieve(dataset, request).download()
+
+print("¡Descarga completada exitosamente!")
+```
+
+Como los archivos se descargaron en formato .zip, es necesario descomprimirlos para poder trabajar con ellos. El siguiente bloque de código muestra cómo hacerlo utilizando la librería zipfile de Python, para observar los archivos .nc que se encuentran dentro del .zip y luego extraerlos a la carpeta de trabajo:
+
+```{python}
+#| eval: false
+import zipfile
+import os
+
+zip_path = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_ERA5.zip' # O el nombre que le hayas puesto
+extract_path = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/'
+
+if zipfile.is_zipfile(zip_path):
+    with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+        zip_ref.extractall(extract_path)
+        print(f"Archivos extraídos en: {extract_path}")
+    
+    # Opcional: Borrar el .zip para ahorrar espacio en el Docker
+    # os.remove(zip_path)
+else:
+    print("El archivo descargado no es un ZIP, verifica la extensión.")
+```
+
+Para poder hacer la lectura del archivo .nc, es necesario instalar la dependencia de la libreria netcdf4.
+
+```{python}
+#| eval: false
+# Instala la librería necesaria para leer archivos NetCDF
+!pip install netcdf4
+```
+
+Para la visualización de los datos del cubo, se ejecuta el siguiente código:
+
+```{python}
+import xarray as xr
+# %%
+import xarray as xr
+from xarray.backends import NetCDF4BackendEntrypoint
+
+# Definimos la ruta
+full_path = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_stream-oper_stepType-instant.nc'
+
+# Forzamos el uso del motor llamando directamente a su clase de entrada
+try:
+    ds = xr.open_dataset(full_path, engine=NetCDF4BackendEntrypoint)
+    print("¡CONSEGUIDO! El cubo se ha cargado forzando el motor.")
+    print(ds)
+except Exception as e:
+    print(f"Incluso forzándolo falló: {e}")
+```
+
+# Ejercicio 2: Procesamiento del cubo NetCDF (El pipeline perezoso)
+
+**Contexto:** Tienen un archivo NetCDF crudo recién descargado de Copernicus. Deben aplicar el flujo de trabajo aprendido para limpiar, transformar y preparar este hipercubo para análisis posteriores o cartografía.
+
+_**Instrucciones de código:**_
+
+**Lectura:** Carguen el archivo .nc en su entorno utilizando la estrategia de evaluación perezosa (lazy evaluation) correspondiente a su lenguaje (xarray + dask, stars con proxy=TRUE, o Rasters.jl).
+
+**Auditoría:** Impriman en consola un resumen de las dimensiones del cubo, sus variables y su CRS actual.
+
+**Álgebra de Mapas:** Apliquen una transformación matemática a la variable principal utilizando vectorización (sin bucles).
+- Si descargaron Temperatura: Conviertan de Kelvin a Celsius.
+- Si descargaron Precipitación: Conviertan los valores de metros a milímetros (multiplicando por 1000).
+
+**Remuestreo Temporal:** El archivo descargado está en resolución horaria. Agrupen la dimensión temporal y calculen la media diaria (o la suma diaria, si eligieron precipitación).
+
+**Máxima mensual y fecha de ocurrencia:** A partir del cubo diario, calculen el valor máximo mensual para cada píxel. Además, generen una segunda variable (atributo) dentro del cubo que almacene la fecha exacta en la que ocurrió dicha máxima. (Pista conceptual: busquen funciones que devuelvan el índice del valor máximo, como idxmax o índices espaciotemporales según el lenguaje elegido).
+
+**Persistencia:** Exporten el resultado final de este procesamiento a un nuevo archivo NetCDF llamado `mi_zona_procesada.nc`.
+
+Para iniciar a resolver el ejercicio, es necesario la instalación de la librería `dask` para poder hacer uso de la evaluación perezosa en Python:
+
+```{python}
+#| eval: false
+!pip install dask
+```
+
+### Procesamiento del cubo NetCDF: El pipeline perezoso
+```{python}
+import xarray as xr
+import os
+from xarray.backends import NetCDF4BackendEntrypoint
+
+# --- CONFIGURACIÓN DE RUTAS ---
+path_temp = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_stream-oper_stepType-instant.nc'
+path_precip = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_stream-oper_stepType-accum.nc'
+output_path = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/mi_zona_procesada1.nc'
+
+# 1. LECTURA (Estrategia de evaluación perezosa con Dask)
+# Usamos chunks='auto' para que Dask gestione la memoria eficientemente
+ds_temp = xr.open_dataset(path_temp, engine=NetCDF4BackendEntrypoint, chunks='auto')
+ds_precip = xr.open_dataset(path_precip, engine=NetCDF4BackendEntrypoint, chunks='auto')
+
+# --- LIMPIEZA PREVIA AL MERGE ---
+# Renombramos dimensiones y removemos variables experimentales (expver)
+if 'valid_time' in ds_temp.coords: ds_temp = ds_temp.rename({'valid_time': 'time'})
+if 'valid_time' in ds_precip.coords: ds_precip = ds_precip.rename({'valid_time': 'time'})
+
+def limpiar_dataset(ds):
+    if 'expver' in ds.dims: ds = ds.isel(expver=0)
+    if 'expver' in ds.coords: ds = ds.drop_vars('expver', errors='ignore')
+    return ds
+
+ds_temp = limpiar_dataset(ds_temp)
+ds_precip = limpiar_dataset(ds_precip)
+
+# Unimos ambos cubos en uno solo
+ds = xr.merge([ds_temp, ds_precip], compat='override')
+
+# 2. AUDITORÍA (Resumen en consola)
+# Imprimir dimensiones, variables y CRS.
+
+print("--- AUDITORÍA DEL CUBO ---")
+print(f"Dimensiones: {ds.dims}")
+print(f"Variables: {list(ds.data_vars)}")
+print(f"CRS / Atributos: {ds.attrs.get('GRIB_gridType', 'EPSG:4326 (WGS84)')}")
+
+# 3. ÁLGEBRA DE MAPAS (Vectorización sin bucles)
+if 't2m' in ds:
+    ds['t2m'] = ds['t2m'] - 273.15  # Kelvin a Celsius
+    ds['t2m'].attrs['units'] = 'Celsius'
+
+if 'tp' in ds:
+    ds['tp'] = ds['tp'] * 1000      # Metros a Milímetros
+    ds['tp'].attrs['units'] = 'mm'
+
+# 4. REMUESTREO TEMPORAL (De horario a diario)
+ds_daily = ds.resample(time='1D').mean()
+
+# 5. MÁXIMA MENSUAL Y FECHA DE OCURRENCIA (Uso de idxmax)
+# Calculamos el máximo y disparamos el cálculo con .compute()
+max_mensual = ds_daily.max(dim='time').compute()
+
+if 't2m' in ds_daily:
+    max_mensual['fecha_max_temp'] = ds_daily['t2m'].idxmax(dim='time')
+    # Limpiamos atributos para evitar conflictos de codificación al guardar
+    max_mensual['fecha_max_temp'].attrs.clear()
+
+if 'tp' in ds_daily:
+    max_mensual['fecha_max_precip'] = ds_daily['tp'].idxmax(dim='time')
+    max_mensual['fecha_max_precip'].attrs.clear()
+
+# 6. PERSISTENCIA (Exportación a NetCDF)
+max_mensual.to_netcdf(output_path)
+
+print("\n--- PROCESAMIENTO COMPLETADO ---")
+print(f"Archivo guardado exitosamente en: {output_path}")
+```
+
+## Visualización de resultados
+```{python}
+import xarray as xr
+import matplotlib.pyplot as plt
+from xarray.backends import NetCDF4BackendEntrypoint
+
+# 1. FUNCIÓN DE PROCESAMIENTO INDIVIDUAL (Para no mezclar y arruinar todo)
+def procesar_variable(path, var_name, is_precip=False):
+    try:
+        ds = xr.open_dataset(path, engine=NetCDF4BackendEntrypoint).load()
+        if 'valid_time' in ds.coords: ds = ds.rename({'valid_time': 'time'})
+        if 'expver' in ds.dims: ds = ds.isel(expver=0).drop_vars('expver', errors='ignore')
+        
+        # Transformación (Álgebra de mapas)
+        if is_precip:
+            ds[var_name] = ds[var_name] * 1000
+        else:
+            ds[var_name] = ds[var_name] - 273.15
+            
+        # Diario y Máximo (Remuestreo y Estadística)
+        ds_daily = ds.resample(time='1D').mean()
+        max_v = ds_daily.max(dim='time')
+        
+        # Fecha de ocurrencia
+        max_v[f'fecha_max_{var_name}'] = ds_daily[var_name].idxmax(dim='time')
+        max_v[f'fecha_max_{var_name}'].attrs = {}
+        
+        return max_v
+    except Exception as e:
+        print(f"Error procesando {var_name}: {e}")
+        return None
+
+# 2. EJECUTAR POR SEPARADO
+cube_temp = procesar_variable(path_temp, 't2m', is_precip=False)
+cube_precip = procesar_variable(path_precip, 'tp', is_precip=True)
+
+# 3. GUARDAR RESULTADOS (Si existen)
+if cube_temp is not None and cube_precip is not None:
+    # Intentamos unirlos sin forzar intersección (usando combine_first)
+    resultado = xr.merge([cube_temp, cube_precip])
+    resultado.to_netcdf('/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/mi_zona_procesada_FINAL.nc', engine='scipy')
+    
+    # 4. VISUALIZACIÓN DE EMERGENCIA
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+    
+    # Graficar temperatura si tiene datos
+    if cube_temp.t2m.count() > 0:
+        cube_temp.t2m.plot(ax=axes[0], cmap='RdYlBu_r')
+        axes[0].set_title("Temperatura Máxima (°C)")
+    else:
+        print("La temperatura no tiene datos numéricos.")
+        
+    # Graficar precipitación si tiene datos
+    if cube_precip.tp.count() > 0:
+        cube_precip.tp.plot(ax=axes[1], cmap='Blues')
+        axes[1].set_title("Precipitación Máxima (mm)")
+    
+    plt.tight_layout()
+    plt.show()
+    
+    print("✅ Ejercicio completado. Revisa los mapas arriba.")
+else:
+    print("❌ No se pudieron procesar los archivos. Verifica que los archivos .nc no estén dañados.")
+```
+
+```{python}
+# %%
+# 1. Calculamos el máximo desde el dataset diario (asegurando el nombre)
+max_periodo = ds_daily.max(dim='time')
+
+# 2. Corregimos metadatos para que las leyendas sean elegantes
+if 't2m' in max_periodo:
+    max_periodo['t2m'].attrs['units'] = '°C'
+    max_periodo['t2m'].attrs['long_name'] = 'Temperatura Máxima'
+
+if 'tp' in max_periodo:
+    max_periodo['tp'].attrs['units'] = 'mm'
+    max_periodo['tp'].attrs['long_name'] = 'Precipitación Máxima'
+
+# 3. Visualización Final Pulida
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5))
+
+# Mapa de Temperatura (Cambiamos el mapa de color a uno más térmico)
+max_periodo.t2m.plot(ax=ax1, cmap='Spectral_r', cbar_kwargs={'label': 'Grados Celsius (°C)'})
+ax1.set_title("Temperatura Máxima en el Periodo", fontsize=14)
+
+# Mapa de Precipitación
+max_periodo.tp.plot(ax=ax2, cmap='YlGnBu', cbar_kwargs={'label': 'Milímetros (mm)'})
+ax2.set_title("Precipitación Máxima Diaria", fontsize=14)
+
+plt.tight_layout()
+plt.show()
+
+# 4. Guardar resultado final
+output_final = '/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/resultado_santander_final.nc'
+max_periodo.to_netcdf(output_final, engine='scipy')
+print(f"✅ ¡Todo listo! Mapas generados y archivo guardado en: {output_final}")
+```
+
+El tamaño de los pixeles, es de aproximadamente 25km, correspondiente a la resolución nativa de ERA5. 
+
+# Entregables y criterios de evaluación
+- **Sobre Evaluación Perezosa (Lazy Evaluation):** Imaginen que olvidaron hacer el remuestreo temporal a medias diarias y deciden reproyectar (hacer warping) el cubo horario completo de Copernicus a un sistema local (ej. EPSG:9377) para luego guardarlo. ¿Qué implicaciones tendría esta decisión en la memoria RAM de su computadora y en los tiempos de procesamiento? Justifiquen por qué el warping debe ser uno de los últimos pasos del pipeline.
+
+Reproyectar (warping) un cubo completo de datos horarios antes de reducirlo temporalmente genera un consumo excesivo de memoria RAM y tiempos de procesamiento muy ineficientes, ya que obliga a realizar cálculos geométricos e interpolaciones para miles de capas individuales (por ejemplo, 8,760 capas en un año horario). Esta operación, además de ser una de las más costosas computacionalmente, repite cálculos innecesarios sobre datos que luego serán promediados o resumidos. Por ello, el warping debe realizarse en las etapas finales del flujo de trabajo, siguiendo el principio de reducción de datos: primero se aplican filtros y agregaciones temporales para disminuir drásticamente el volumen de información (por ejemplo, de miles de capas a solo unas pocas mensuales) y posteriormente se reproyectan los resultados, lo que reduce significativamente el uso de memoria y acelera el procesamiento.
+
+- **Sobre Convenciones CF y Tiempo:** Basados en su experiencia resolviendo el Ejercicio 2, ¿su lenguaje de programación decodificó automáticamente las fechas del archivo NetCDF al cargarlo, o tuvieron que realizar alguna operación manual para que el eje de tiempo fuera reconocido como fechas reales y no como simples números? Expliquen brevemente.
+
+En Python con Xarray, las fechas fueron decodificadas automáticamente porque los archivos NetCDF de Copernicus cumplen con las Convenciones CF (Climate and Forecast). Al cargar el archivo con xr.open_dataset(), la librería interpretó los metadatos de la variable temporal almacenada internamente, mediante los atributos units y calendar, utilizó herramientas como pandas y numpy para convertir esos valores en objetos datetime64[ns]. Esto permitió realizar operaciones temporales intuitivas, como .resample(time='1D'), sin necesidad de convertir manualmente los valores numéricos a fechas reales; de lo contrario, el eje temporal habría aparecido solo como una lista de enteros, dificultando el procesamiento.
+
+# Referencias
+Rodríguez-Avellaneda, A. H. (2026). Programación en SIG: R, Python y Julia [Material de curso]. Maestría en Geomática, Universidad Nacional de Colombia. Recuperado de https://github.com/alexyshr/ProgramacionSIG2026

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.4.550">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Anamaria Rodríguez Ramírez">
+<meta name="dcterms.date" content="2026-05-01">
+
+<title>Cubos Multidimensionales: Adquisición y Análisis de Datos Climáticos</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="cubos_multidimensionales_files/libs/clipboard/clipboard.min.js"></script>
+<script src="cubos_multidimensionales_files/libs/quarto-html/quarto.js"></script>
+<script src="cubos_multidimensionales_files/libs/quarto-html/popper.min.js"></script>
+<script src="cubos_multidimensionales_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="cubos_multidimensionales_files/libs/quarto-html/anchor.min.js"></script>
+<link href="cubos_multidimensionales_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="cubos_multidimensionales_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="cubos_multidimensionales_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="cubos_multidimensionales_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="cubos_multidimensionales_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#ejercicio-1-adquisición-de-datos-climáticos-copernicus-cds" id="toc-ejercicio-1-adquisición-de-datos-climáticos-copernicus-cds" class="nav-link active" data-scroll-target="#ejercicio-1-adquisición-de-datos-climáticos-copernicus-cds"><span class="header-section-number">1</span> Ejercicio 1: Adquisición de datos climáticos (Copernicus CDS)</a></li>
+  <li><a href="#ejercicio-2-procesamiento-del-cubo-netcdf-el-pipeline-perezoso" id="toc-ejercicio-2-procesamiento-del-cubo-netcdf-el-pipeline-perezoso" class="nav-link" data-scroll-target="#ejercicio-2-procesamiento-del-cubo-netcdf-el-pipeline-perezoso"><span class="header-section-number">2</span> Ejercicio 2: Procesamiento del cubo NetCDF (El pipeline perezoso)</a>
+  <ul class="collapse">
+  <li><a href="#procesamiento-del-cubo-netcdf-el-pipeline-perezoso" id="toc-procesamiento-del-cubo-netcdf-el-pipeline-perezoso" class="nav-link" data-scroll-target="#procesamiento-del-cubo-netcdf-el-pipeline-perezoso"><span class="header-section-number">2.0.1</span> Procesamiento del cubo NetCDF: El pipeline perezoso</a></li>
+  <li><a href="#visualización-de-resultados" id="toc-visualización-de-resultados" class="nav-link" data-scroll-target="#visualización-de-resultados"><span class="header-section-number">2.1</span> Visualización de resultados</a></li>
+  </ul></li>
+  <li><a href="#entregables-y-criterios-de-evaluación" id="toc-entregables-y-criterios-de-evaluación" class="nav-link" data-scroll-target="#entregables-y-criterios-de-evaluación"><span class="header-section-number">3</span> Entregables y criterios de evaluación</a></li>
+  <li><a href="#referencias" id="toc-referencias" class="nav-link" data-scroll-target="#referencias"><span class="header-section-number">4</span> Referencias</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="../../../cubos_multidimensionales.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Cubos Multidimensionales: Adquisición y Análisis de Datos Climáticos</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Anamaria Rodríguez Ramírez </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">May 1, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Los siguientes ejercicios se desarrollan en base a lo propuesto en el capítulo <em><em>Cubos Multidimensionales</em></em> del libro de texto del curso Programación en SIG: R, Python y Julia, creado por el docente Rodriguez-Avellaneda, 2026. El objetivo es que puedas practicar la adquisición de datos climáticos desde repositorios globales, la manipulación de archivos NetCDF y la extracción de información relevante.</p>
+<section id="ejercicio-1-adquisición-de-datos-climáticos-copernicus-cds" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Ejercicio 1: Adquisición de datos climáticos (Copernicus CDS)</h1>
+<p><strong>Contexto:</strong> Los repositorios climáticos globales contienen petabytes de información. Para su proyecto final (o para este ejercicio), necesitarán descargar un subconjunto de datos de reanálisis ERA5 correspondiente a una región y periodo de su interés.</p>
+<p><em><strong>Instrucciones:</strong></em></p>
+<p><strong>Registro:</strong> Diríjanse al portal de Copernicus Climate Data Store (CDS) y regístrense para obtener una cuenta gratuita. Exploración: Naveguen hacia uno de los siguientes conjuntos de datos:</p>
+<ul>
+<li>ERA5 hourly data on single levels from 1940 to present.</li>
+<li>ERA5-Land hourly data from 1950 to present.</li>
+<li>Otro dataset de Copernicus que sea de interés para su proyecto final.</li>
+</ul>
+<p><strong>Selección mediante Interfaz Gráfica:</strong> Utilicen el formulario web para seleccionar: - Una variable continua (ej. 2m temperature o Total precipitation). - Un año, un mes y todos los días/horas de ese mes.</p>
+<p><strong>Importante</strong>: En la sección “Geographical area”, seleccionen “Sub-region extraction” e introduzcan las coordenadas de un bounding box de su elección (ej. el departamento o cuenca de su proyecto de investigación). Si descargan el mundo entero, el archivo será demasiado pesado. Formato: NetCDF.</p>
+<p><strong>Automatización (Requisito):</strong> En lugar de hacer clic en “Submit Form”, hagan clic en el botón “Show API request”. Esto generará un bloque de código en Python. Utilizando la librería cdsapi, integren este código en un script (.py) para realizar la descarga automáticamente desde su entorno de programación. Deben instalar la librería cdsapi.</p>
+<p><strong>Descarga:</strong> Obtengan el archivo .nc (asegúrense de que no supere los 500 MB para no saturar sus equipos locales) y guárdenlo en su carpeta ./data_heavy/.</p>
+<div id="271ea7ea" class="cell" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Instala la librería necesaria</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install cdsapi</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Requirement already satisfied: cdsapi in /usr/local/lib/python3.12/dist-packages (0.7.7)
+Requirement already satisfied: ecmwf-datastores-client&gt;=0.4.0 in /usr/local/lib/python3.12/dist-packages (from cdsapi) (0.4.2)
+Requirement already satisfied: requests&gt;=2.5.0 in /usr/local/lib/python3.12/dist-packages (from cdsapi) (2.32.5)
+Requirement already satisfied: tqdm in /usr/local/lib/python3.12/dist-packages (from cdsapi) (4.67.1)
+Requirement already satisfied: attrs in /usr/local/lib/python3.12/dist-packages (from ecmwf-datastores-client&gt;=0.4.0-&gt;cdsapi) (25.4.0)
+Requirement already satisfied: multiurl&gt;=0.3.7 in /usr/local/lib/python3.12/dist-packages (from ecmwf-datastores-client&gt;=0.4.0-&gt;cdsapi) (0.3.7)
+Requirement already satisfied: typing-extensions in /usr/local/lib/python3.12/dist-packages (from ecmwf-datastores-client&gt;=0.4.0-&gt;cdsapi) (4.15.0)
+Requirement already satisfied: charset_normalizer&lt;4,&gt;=2 in /usr/local/lib/python3.12/dist-packages (from requests&gt;=2.5.0-&gt;cdsapi) (3.4.4)
+Requirement already satisfied: idna&lt;4,&gt;=2.5 in /usr/local/lib/python3.12/dist-packages (from requests&gt;=2.5.0-&gt;cdsapi) (3.11)
+Requirement already satisfied: urllib3&lt;3,&gt;=1.21.1 in /usr/local/lib/python3.12/dist-packages (from requests&gt;=2.5.0-&gt;cdsapi) (2.6.3)
+Requirement already satisfied: certifi&gt;=2017.4.17 in /usr/local/lib/python3.12/dist-packages (from requests&gt;=2.5.0-&gt;cdsapi) (2026.1.4)
+Requirement already satisfied: pytz in /usr/local/lib/python3.12/dist-packages (from multiurl&gt;=0.3.7-&gt;ecmwf-datastores-client&gt;=0.4.0-&gt;cdsapi) (2025.2)
+Requirement already satisfied: python-dateutil in /usr/local/lib/python3.12/dist-packages (from multiurl&gt;=0.3.7-&gt;ecmwf-datastores-client&gt;=0.4.0-&gt;cdsapi) (2.9.0.post0)
+Requirement already satisfied: six&gt;=1.5 in /usr/local/lib/python3.12/dist-packages (from python-dateutil-&gt;multiurl&gt;=0.3.7-&gt;ecmwf-datastores-client&gt;=0.4.0-&gt;cdsapi) (1.17.0)
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv</code></pre>
+</div>
+</div>
+<p>Se hace la descarga del archivo .nc utilizando el código generado por la API de Copernicus, como se muestra en el siguiente bloque de código, del archivo <a href="descargas_climaticas.py">descargas_climaticas.py</a>:</p>
+<p>Para el ingreso a la plataforma, se hace uso de URL y de la llave dada por la página de Copernicus, que se almacenan en un archivo .env para mantener la seguridad de las credenciales. El bloque de código a continuación muestra cómo cargar estas variables y realizar la descarga:</p>
+<p>Como los archivos se descargaron en formato .zip, es necesario descomprimirlos para poder trabajar con ellos. El siguiente bloque de código muestra cómo hacerlo utilizando la librería zipfile de Python, para observar los archivos .nc que se encuentran dentro del .zip y luego extraerlos a la carpeta de trabajo:</p>
+<div id="0cfb99f4" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> zipfile</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>zip_path <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_ERA5.zip'</span> <span class="co"># O el nombre que le hayas puesto</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>extract_path <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/'</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> zipfile.is_zipfile(zip_path):</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> zipfile.ZipFile(zip_path, <span class="st">'r'</span>) <span class="im">as</span> zip_ref:</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        zip_ref.extractall(extract_path)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"Archivos extraídos en: </span><span class="sc">{</span>extract_path<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Opcional: Borrar el .zip para ahorrar espacio en el Docker</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># os.remove(zip_path)</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"El archivo descargado no es un ZIP, verifica la extensión."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Para poder hacer la lectura del archivo .nc, es necesario instalar la dependencia de la libreria netcdf4.</p>
+<div id="ff1370b6" class="cell" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Instala la librería necesaria para leer archivos NetCDF</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install netcdf4</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Para la visualización de los datos del cubo, se ejecuta el siguiente código:</p>
+<div id="bdb1775b" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># %%</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> xarray.backends <span class="im">import</span> NetCDF4BackendEntrypoint</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Definimos la ruta</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>full_path <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_stream-oper_stepType-instant.nc'</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Forzamos el uso del motor llamando directamente a su clase de entrada</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    ds <span class="op">=</span> xr.open_dataset(full_path, engine<span class="op">=</span>NetCDF4BackendEntrypoint)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"¡CONSEGUIDO! El cubo se ha cargado forzando el motor."</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(ds)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">Exception</span> <span class="im">as</span> e:</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Incluso forzándolo falló: </span><span class="sc">{</span>e<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>¡CONSEGUIDO! El cubo se ha cargado forzando el motor.
+&lt;xarray.Dataset&gt; Size: 39kB
+Dimensions:     (valid_time: 288, latitude: 7, longitude: 4)
+Coordinates:
+  * valid_time  (valid_time) datetime64[ns] 2kB 2024-01-01T04:00:00 ... 2025-...
+  * latitude    (latitude) float64 56B 7.25 7.0 6.75 6.5 6.25 6.0 5.75
+  * longitude   (longitude) float64 32B -73.75 -73.5 -73.25 -73.0
+    number      int64 8B ...
+    expver      (valid_time) &lt;U4 5kB ...
+Data variables:
+    t2m         (valid_time, latitude, longitude) float32 32kB ...
+Attributes:
+    GRIB_centre:             ecmf
+    GRIB_centreDescription:  European Centre for Medium-Range Weather Forecasts
+    GRIB_subCentre:          0
+    Conventions:             CF-1.7
+    institution:             European Centre for Medium-Range Weather Forecasts
+    history:                 2026-05-23T02:42 GRIB to CDM+CF via cfgrib-0.9.1...</code></pre>
+</div>
+</div>
+</section>
+<section id="ejercicio-2-procesamiento-del-cubo-netcdf-el-pipeline-perezoso" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Ejercicio 2: Procesamiento del cubo NetCDF (El pipeline perezoso)</h1>
+<p><strong>Contexto:</strong> Tienen un archivo NetCDF crudo recién descargado de Copernicus. Deben aplicar el flujo de trabajo aprendido para limpiar, transformar y preparar este hipercubo para análisis posteriores o cartografía.</p>
+<p><em><strong>Instrucciones de código:</strong></em></p>
+<p><strong>Lectura:</strong> Carguen el archivo .nc en su entorno utilizando la estrategia de evaluación perezosa (lazy evaluation) correspondiente a su lenguaje (xarray + dask, stars con proxy=TRUE, o Rasters.jl).</p>
+<p><strong>Auditoría:</strong> Impriman en consola un resumen de las dimensiones del cubo, sus variables y su CRS actual.</p>
+<p><strong>Álgebra de Mapas:</strong> Apliquen una transformación matemática a la variable principal utilizando vectorización (sin bucles). - Si descargaron Temperatura: Conviertan de Kelvin a Celsius. - Si descargaron Precipitación: Conviertan los valores de metros a milímetros (multiplicando por 1000).</p>
+<p><strong>Remuestreo Temporal:</strong> El archivo descargado está en resolución horaria. Agrupen la dimensión temporal y calculen la media diaria (o la suma diaria, si eligieron precipitación).</p>
+<p><strong>Máxima mensual y fecha de ocurrencia:</strong> A partir del cubo diario, calculen el valor máximo mensual para cada píxel. Además, generen una segunda variable (atributo) dentro del cubo que almacene la fecha exacta en la que ocurrió dicha máxima. (Pista conceptual: busquen funciones que devuelvan el índice del valor máximo, como idxmax o índices espaciotemporales según el lenguaje elegido).</p>
+<p><strong>Persistencia:</strong> Exporten el resultado final de este procesamiento a un nuevo archivo NetCDF llamado <code>mi_zona_procesada.nc</code>.</p>
+<p>Para iniciar a resolver el ejercicio, es necesario la instalación de la librería <code>dask</code> para poder hacer uso de la evaluación perezosa en Python:</p>
+<div id="09d30b28" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install dask</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="procesamiento-del-cubo-netcdf-el-pipeline-perezoso" class="level3" data-number="2.0.1">
+<h3 data-number="2.0.1" class="anchored" data-anchor-id="procesamiento-del-cubo-netcdf-el-pipeline-perezoso"><span class="header-section-number">2.0.1</span> Procesamiento del cubo NetCDF: El pipeline perezoso</h3>
+<div id="4edc43e8" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> xarray.backends <span class="im">import</span> NetCDF4BackendEntrypoint</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co"># --- CONFIGURACIÓN DE RUTAS ---</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>path_temp <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_stream-oper_stepType-instant.nc'</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>path_precip <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/data_stream-oper_stepType-accum.nc'</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>output_path <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/mi_zona_procesada1.nc'</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. LECTURA (Estrategia de evaluación perezosa con Dask)</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Usamos chunks='auto' para que Dask gestione la memoria eficientemente</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>ds_temp <span class="op">=</span> xr.open_dataset(path_temp, engine<span class="op">=</span>NetCDF4BackendEntrypoint, chunks<span class="op">=</span><span class="st">'auto'</span>)</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>ds_precip <span class="op">=</span> xr.open_dataset(path_precip, engine<span class="op">=</span>NetCDF4BackendEntrypoint, chunks<span class="op">=</span><span class="st">'auto'</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="co"># --- LIMPIEZA PREVIA AL MERGE ---</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Renombramos dimensiones y removemos variables experimentales (expver)</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'valid_time'</span> <span class="kw">in</span> ds_temp.coords: ds_temp <span class="op">=</span> ds_temp.rename({<span class="st">'valid_time'</span>: <span class="st">'time'</span>})</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'valid_time'</span> <span class="kw">in</span> ds_precip.coords: ds_precip <span class="op">=</span> ds_precip.rename({<span class="st">'valid_time'</span>: <span class="st">'time'</span>})</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> limpiar_dataset(ds):</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">'expver'</span> <span class="kw">in</span> ds.dims: ds <span class="op">=</span> ds.isel(expver<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="st">'expver'</span> <span class="kw">in</span> ds.coords: ds <span class="op">=</span> ds.drop_vars(<span class="st">'expver'</span>, errors<span class="op">=</span><span class="st">'ignore'</span>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ds</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>ds_temp <span class="op">=</span> limpiar_dataset(ds_temp)</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>ds_precip <span class="op">=</span> limpiar_dataset(ds_precip)</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Unimos ambos cubos en uno solo</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>ds <span class="op">=</span> xr.merge([ds_temp, ds_precip], compat<span class="op">=</span><span class="st">'override'</span>)</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. AUDITORÍA (Resumen en consola)</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Imprimir dimensiones, variables y CRS.</span></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"--- AUDITORÍA DEL CUBO ---"</span>)</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Dimensiones: </span><span class="sc">{</span>ds<span class="sc">.</span>dims<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Variables: </span><span class="sc">{</span><span class="bu">list</span>(ds.data_vars)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"CRS / Atributos: </span><span class="sc">{</span>ds<span class="sc">.</span>attrs<span class="sc">.</span>get(<span class="st">'GRIB_gridType'</span>, <span class="st">'EPSG:4326 (WGS84)'</span>)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. ÁLGEBRA DE MAPAS (Vectorización sin bucles)</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'t2m'</span> <span class="kw">in</span> ds:</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>    ds[<span class="st">'t2m'</span>] <span class="op">=</span> ds[<span class="st">'t2m'</span>] <span class="op">-</span> <span class="fl">273.15</span>  <span class="co"># Kelvin a Celsius</span></span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>    ds[<span class="st">'t2m'</span>].attrs[<span class="st">'units'</span>] <span class="op">=</span> <span class="st">'Celsius'</span></span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'tp'</span> <span class="kw">in</span> ds:</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>    ds[<span class="st">'tp'</span>] <span class="op">=</span> ds[<span class="st">'tp'</span>] <span class="op">*</span> <span class="dv">1000</span>      <span class="co"># Metros a Milímetros</span></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    ds[<span class="st">'tp'</span>].attrs[<span class="st">'units'</span>] <span class="op">=</span> <span class="st">'mm'</span></span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. REMUESTREO TEMPORAL (De horario a diario)</span></span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>ds_daily <span class="op">=</span> ds.resample(time<span class="op">=</span><span class="st">'1D'</span>).mean()</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. MÁXIMA MENSUAL Y FECHA DE OCURRENCIA (Uso de idxmax)</span></span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculamos el máximo y disparamos el cálculo con .compute()</span></span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a>max_mensual <span class="op">=</span> ds_daily.<span class="bu">max</span>(dim<span class="op">=</span><span class="st">'time'</span>).compute()</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'t2m'</span> <span class="kw">in</span> ds_daily:</span>
+<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>    max_mensual[<span class="st">'fecha_max_temp'</span>] <span class="op">=</span> ds_daily[<span class="st">'t2m'</span>].idxmax(dim<span class="op">=</span><span class="st">'time'</span>)</span>
+<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Limpiamos atributos para evitar conflictos de codificación al guardar</span></span>
+<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a>    max_mensual[<span class="st">'fecha_max_temp'</span>].attrs.clear()</span>
+<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'tp'</span> <span class="kw">in</span> ds_daily:</span>
+<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a>    max_mensual[<span class="st">'fecha_max_precip'</span>] <span class="op">=</span> ds_daily[<span class="st">'tp'</span>].idxmax(dim<span class="op">=</span><span class="st">'time'</span>)</span>
+<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a>    max_mensual[<span class="st">'fecha_max_precip'</span>].attrs.clear()</span>
+<span id="cb8-63"><a href="#cb8-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-64"><a href="#cb8-64" aria-hidden="true" tabindex="-1"></a><span class="co"># 6. PERSISTENCIA (Exportación a NetCDF)</span></span>
+<span id="cb8-65"><a href="#cb8-65" aria-hidden="true" tabindex="-1"></a>max_mensual.to_netcdf(output_path)</span>
+<span id="cb8-66"><a href="#cb8-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-67"><a href="#cb8-67" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">--- PROCESAMIENTO COMPLETADO ---"</span>)</span>
+<span id="cb8-68"><a href="#cb8-68" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Archivo guardado exitosamente en: </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>--- AUDITORÍA DEL CUBO ---
+Dimensiones: FrozenMappingWarningOnValuesAccess({'time': 288, 'latitude': 7, 'longitude': 4})
+Variables: ['t2m', 'tp']
+CRS / Atributos: EPSG:4326 (WGS84)
+
+--- PROCESAMIENTO COMPLETADO ---
+Archivo guardado exitosamente en: /home/rstudio/work/ejercicios/raster/cubos_multidimensionales/mi_zona_procesada1.nc</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>/usr/local/lib/python3.12/dist-packages/dask/array/reductions.py:784: RuntimeWarning:
+
+All-NaN slice encountered
+
+/usr/local/lib/python3.12/dist-packages/dask/array/reductions.py:784: RuntimeWarning:
+
+All-NaN slice encountered
+</code></pre>
+</div>
+</div>
+</section>
+<section id="visualización-de-resultados" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="visualización-de-resultados"><span class="header-section-number">2.1</span> Visualización de resultados</h2>
+<div id="103d429b" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> xarray.backends <span class="im">import</span> NetCDF4BackendEntrypoint</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. FUNCIÓN DE PROCESAMIENTO INDIVIDUAL (Para no mezclar y arruinar todo)</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> procesar_variable(path, var_name, is_precip<span class="op">=</span><span class="va">False</span>):</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        ds <span class="op">=</span> xr.open_dataset(path, engine<span class="op">=</span>NetCDF4BackendEntrypoint).load()</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="st">'valid_time'</span> <span class="kw">in</span> ds.coords: ds <span class="op">=</span> ds.rename({<span class="st">'valid_time'</span>: <span class="st">'time'</span>})</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="st">'expver'</span> <span class="kw">in</span> ds.dims: ds <span class="op">=</span> ds.isel(expver<span class="op">=</span><span class="dv">0</span>).drop_vars(<span class="st">'expver'</span>, errors<span class="op">=</span><span class="st">'ignore'</span>)</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        </span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Transformación (Álgebra de mapas)</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> is_precip:</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>            ds[var_name] <span class="op">=</span> ds[var_name] <span class="op">*</span> <span class="dv">1000</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>            ds[var_name] <span class="op">=</span> ds[var_name] <span class="op">-</span> <span class="fl">273.15</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>            </span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Diario y Máximo (Remuestreo y Estadística)</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>        ds_daily <span class="op">=</span> ds.resample(time<span class="op">=</span><span class="st">'1D'</span>).mean()</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>        max_v <span class="op">=</span> ds_daily.<span class="bu">max</span>(dim<span class="op">=</span><span class="st">'time'</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>        </span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Fecha de ocurrencia</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>        max_v[<span class="ss">f'fecha_max_</span><span class="sc">{</span>var_name<span class="sc">}</span><span class="ss">'</span>] <span class="op">=</span> ds_daily[var_name].idxmax(dim<span class="op">=</span><span class="st">'time'</span>)</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>        max_v[<span class="ss">f'fecha_max_</span><span class="sc">{</span>var_name<span class="sc">}</span><span class="ss">'</span>].attrs <span class="op">=</span> {}</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>        </span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> max_v</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">Exception</span> <span class="im">as</span> e:</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"Error procesando </span><span class="sc">{</span>var_name<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>e<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">None</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. EJECUTAR POR SEPARADO</span></span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>cube_temp <span class="op">=</span> procesar_variable(path_temp, <span class="st">'t2m'</span>, is_precip<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>cube_precip <span class="op">=</span> procesar_variable(path_precip, <span class="st">'tp'</span>, is_precip<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. GUARDAR RESULTADOS (Si existen)</span></span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> cube_temp <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span> <span class="kw">and</span> cube_precip <span class="kw">is</span> <span class="kw">not</span> <span class="va">None</span>:</span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Intentamos unirlos sin forzar intersección (usando combine_first)</span></span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>    resultado <span class="op">=</span> xr.merge([cube_temp, cube_precip])</span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>    resultado.to_netcdf(<span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/mi_zona_procesada_FINAL.nc'</span>, engine<span class="op">=</span><span class="st">'scipy'</span>)</span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 4. VISUALIZACIÓN DE EMERGENCIA</span></span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a>    fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">4</span>))</span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Graficar temperatura si tiene datos</span></span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> cube_temp.t2m.count() <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a>        cube_temp.t2m.plot(ax<span class="op">=</span>axes[<span class="dv">0</span>], cmap<span class="op">=</span><span class="st">'RdYlBu_r'</span>)</span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a>        axes[<span class="dv">0</span>].set_title(<span class="st">"Temperatura Máxima (°C)"</span>)</span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb11-49"><a href="#cb11-49" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">"La temperatura no tiene datos numéricos."</span>)</span>
+<span id="cb11-50"><a href="#cb11-50" aria-hidden="true" tabindex="-1"></a>        </span>
+<span id="cb11-51"><a href="#cb11-51" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Graficar precipitación si tiene datos</span></span>
+<span id="cb11-52"><a href="#cb11-52" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> cube_precip.tp.count() <span class="op">&gt;</span> <span class="dv">0</span>:</span>
+<span id="cb11-53"><a href="#cb11-53" aria-hidden="true" tabindex="-1"></a>        cube_precip.tp.plot(ax<span class="op">=</span>axes[<span class="dv">1</span>], cmap<span class="op">=</span><span class="st">'Blues'</span>)</span>
+<span id="cb11-54"><a href="#cb11-54" aria-hidden="true" tabindex="-1"></a>        axes[<span class="dv">1</span>].set_title(<span class="st">"Precipitación Máxima (mm)"</span>)</span>
+<span id="cb11-55"><a href="#cb11-55" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb11-56"><a href="#cb11-56" aria-hidden="true" tabindex="-1"></a>    plt.tight_layout()</span>
+<span id="cb11-57"><a href="#cb11-57" aria-hidden="true" tabindex="-1"></a>    plt.show()</span>
+<span id="cb11-58"><a href="#cb11-58" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb11-59"><a href="#cb11-59" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"✅ Ejercicio completado. Revisa los mapas arriba."</span>)</span>
+<span id="cb11-60"><a href="#cb11-60" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb11-61"><a href="#cb11-61" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"❌ No se pudieron procesar los archivos. Verifica que los archivos .nc no estén dañados."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>/tmp/ipykernel_85054/1251046541.py:38: FutureWarning:
+
+In a future version of xarray the default value for compat will change from compat='no_conflicts' to compat='override'. This is likely to lead to different results when combining overlapping variables with the same name. To opt in to new defaults and get rid of these warnings now use `set_options(use_new_combine_kwarg_defaults=True) or set compat explicitly.
+</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="cubos_multidimensionales_files/figure-html/cell-9-output-2.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>✅ Ejercicio completado. Revisa los mapas arriba.</code></pre>
+</div>
+</div>
+<div id="8759b251" class="cell" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># %%</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Calculamos el máximo desde el dataset diario (asegurando el nombre)</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>max_periodo <span class="op">=</span> ds_daily.<span class="bu">max</span>(dim<span class="op">=</span><span class="st">'time'</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Corregimos metadatos para que las leyendas sean elegantes</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'t2m'</span> <span class="kw">in</span> max_periodo:</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    max_periodo[<span class="st">'t2m'</span>].attrs[<span class="st">'units'</span>] <span class="op">=</span> <span class="st">'°C'</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    max_periodo[<span class="st">'t2m'</span>].attrs[<span class="st">'long_name'</span>] <span class="op">=</span> <span class="st">'Temperatura Máxima'</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">'tp'</span> <span class="kw">in</span> max_periodo:</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    max_periodo[<span class="st">'tp'</span>].attrs[<span class="st">'units'</span>] <span class="op">=</span> <span class="st">'mm'</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    max_periodo[<span class="st">'tp'</span>].attrs[<span class="st">'long_name'</span>] <span class="op">=</span> <span class="st">'Precipitación Máxima'</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Visualización Final Pulida</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>fig, (ax1, ax2) <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">15</span>, <span class="dv">5</span>))</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Mapa de Temperatura (Cambiamos el mapa de color a uno más térmico)</span></span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>max_periodo.t2m.plot(ax<span class="op">=</span>ax1, cmap<span class="op">=</span><span class="st">'Spectral_r'</span>, cbar_kwargs<span class="op">=</span>{<span class="st">'label'</span>: <span class="st">'Grados Celsius (°C)'</span>})</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>ax1.set_title(<span class="st">"Temperatura Máxima en el Periodo"</span>, fontsize<span class="op">=</span><span class="dv">14</span>)</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Mapa de Precipitación</span></span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>max_periodo.tp.plot(ax<span class="op">=</span>ax2, cmap<span class="op">=</span><span class="st">'YlGnBu'</span>, cbar_kwargs<span class="op">=</span>{<span class="st">'label'</span>: <span class="st">'Milímetros (mm)'</span>})</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>ax2.set_title(<span class="st">"Precipitación Máxima Diaria"</span>, fontsize<span class="op">=</span><span class="dv">14</span>)</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Guardar resultado final</span></span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a>output_final <span class="op">=</span> <span class="st">'/home/rstudio/work/ejercicios/raster/cubos_multidimensionales/resultado_santander_final.nc'</span></span>
+<span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a>max_periodo.to_netcdf(output_final, engine<span class="op">=</span><span class="st">'scipy'</span>)</span>
+<span id="cb14-31"><a href="#cb14-31" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"✅ ¡Todo listo! Mapas generados y archivo guardado en: </span><span class="sc">{</span>output_final<span class="sc">}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="cubos_multidimensionales_files/figure-html/cell-10-output-1.png" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>✅ ¡Todo listo! Mapas generados y archivo guardado en: /home/rstudio/work/ejercicios/raster/cubos_multidimensionales/resultado_santander_final.nc</code></pre>
+</div>
+</div>
+<p>El tamaño de los pixeles, es de aproximadamente 25km, correspondiente a la resolución nativa de ERA5.</p>
+</section>
+</section>
+<section id="entregables-y-criterios-de-evaluación" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Entregables y criterios de evaluación</h1>
+<ul>
+<li><strong>Sobre Evaluación Perezosa (Lazy Evaluation):</strong> Imaginen que olvidaron hacer el remuestreo temporal a medias diarias y deciden reproyectar (hacer warping) el cubo horario completo de Copernicus a un sistema local (ej. EPSG:9377) para luego guardarlo. ¿Qué implicaciones tendría esta decisión en la memoria RAM de su computadora y en los tiempos de procesamiento? Justifiquen por qué el warping debe ser uno de los últimos pasos del pipeline.</li>
+</ul>
+<p>Reproyectar (warping) un cubo completo de datos horarios antes de reducirlo temporalmente genera un consumo excesivo de memoria RAM y tiempos de procesamiento muy ineficientes, ya que obliga a realizar cálculos geométricos e interpolaciones para miles de capas individuales (por ejemplo, 8,760 capas en un año horario). Esta operación, además de ser una de las más costosas computacionalmente, repite cálculos innecesarios sobre datos que luego serán promediados o resumidos. Por ello, el warping debe realizarse en las etapas finales del flujo de trabajo, siguiendo el principio de reducción de datos: primero se aplican filtros y agregaciones temporales para disminuir drásticamente el volumen de información (por ejemplo, de miles de capas a solo unas pocas mensuales) y posteriormente se reproyectan los resultados, lo que reduce significativamente el uso de memoria y acelera el procesamiento.</p>
+<ul>
+<li><strong>Sobre Convenciones CF y Tiempo:</strong> Basados en su experiencia resolviendo el Ejercicio 2, ¿su lenguaje de programación decodificó automáticamente las fechas del archivo NetCDF al cargarlo, o tuvieron que realizar alguna operación manual para que el eje de tiempo fuera reconocido como fechas reales y no como simples números? Expliquen brevemente.</li>
+</ul>
+<p>En Python con Xarray, las fechas fueron decodificadas automáticamente porque los archivos NetCDF de Copernicus cumplen con las Convenciones CF (Climate and Forecast). Al cargar el archivo con xr.open_dataset(), la librería interpretó los metadatos de la variable temporal almacenada internamente, mediante los atributos units y calendar, utilizó herramientas como pandas y numpy para convertir esos valores en objetos datetime64[ns]. Esto permitió realizar operaciones temporales intuitivas, como .resample(time=‘1D’), sin necesidad de convertir manualmente los valores numéricos a fechas reales; de lo contrario, el eje temporal habría aparecido solo como una lista de enteros, dificultando el procesamiento.</p>
+</section>
+<section id="referencias" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Referencias</h1>
+<p>Rodríguez-Avellaneda, A. H. (2026). Programación en SIG: R, Python y Julia [Material de curso]. Maestría en Geomática, Universidad Nacional de Colombia. Recuperado de https://github.com/alexyshr/ProgramacionSIG2026</p>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    text: function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
